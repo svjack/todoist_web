@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Todoist</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --primary: #db4c3f;
+  --primary-hover: #c3392c;
+  --bg: #ffffff;
+  --bg2: #fcfaf8;
+  --text: #202020;
+  --text2: #666666;
+  --text3: #999999;
+  --border: #e6e6e6;
+  --divider: #eeeeee;
+  --sel: #f5f5f5;
+  --sel-sel: #ffefe5;
+  --p1: #d1453b;
+  --p1bg: #ffd6d3;
+  --p2: #eb8909;
+  --p2bg: #fbe7ce;
+  --p3: #246fe0;
+  --p3bg: #dde6f9;
+  --p4: #999999;
+  --p4bg: #f2efed;
+  --overdue: #d1453b;
+  --today: #058527;
+  --tomorrow: #ad6200;
+  --sidebar-w: 300px;
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  font-size: 15px;
+  color: var(--text);
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  background: var(--bg2);
+}
+
+/* sidebar */
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  height: 100vh;
+}
+.sidebar-header {
+  height: 50px; display: flex; align-items: center;
+  padding: 0 16px; gap: 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 17px; font-weight: 700;
+}
+.sidebar-header .logo {
+  width: 26px; height: 26px; border-radius: 6px;
+  background: var(--primary); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 800;
+}
+.nav-group { padding: 6px 0; }
+.nav-label {
+  font-size: 11px; font-weight: 600; text-transform: uppercase;
+  color: var(--text3); letter-spacing: .5px;
+  padding: 4px 16px 6px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 6px 16px; font-size: 14px;
+  cursor: pointer; min-height: 36px;
+  border-left: 3px solid transparent;
+}
+.nav-item:hover { background: var(--sel); }
+.nav-item.active {
+  background: var(--sel-sel); color: var(--primary); font-weight: 600;
+  border-left-color: var(--primary);
+}
+.nav-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.nav-icon { width: 20px; text-align: center; flex-shrink: 0; }
+.nav-txt { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-cnt { font-size: 12px; color: var(--text3); }
+
+.sidebar-foot {
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+  padding: 8px 16px;
+}
+.sidebar-foot .sbf-lb {
+  font-size: 11px; font-weight: 600; text-transform: uppercase;
+  color: var(--text3); letter-spacing: .5px; margin-bottom: 4px;
+}
+.sidebar-foot .sbf-st {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--text2); margin-bottom: 6px;
+}
+.sidebar-foot .sbf-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+}
+.sidebar-foot .sbf-dot.on { background: var(--today); }
+.sidebar-foot .sbf-dot.off { background: var(--primary); }
+.sbf-btn {
+  width: 100%; padding: 6px 10px;
+  border: 1px solid var(--border); border-radius: 6px;
+  background: transparent;
+  font-size: 13px; cursor: pointer;
+  text-align: left; color: var(--text);
+}
+.sbf-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+/* content */
+.content {
+  flex: 1; display: flex; flex-direction: column;
+  min-width: 0; background: var(--bg);
+}
+.toolbar {
+  height: 50px; display: flex; align-items: center;
+  padding: 0 16px; border-bottom: 1px solid var(--border); gap: 8px;
+}
+.toolbar h1 { font-size: 20px; font-weight: 700; flex: 1; }
+.toolbar .st { font-size: 13px; color: var(--text2); }
+
+.addbar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 16px; border-bottom: 1px solid var(--border);
+}
+.addbar input {
+  flex: 1; height: 36px; padding: 0 12px; font-size: 14px;
+  border: 1px solid var(--border); border-radius: 6px;
+  outline: none; background: #fafafa;
+}
+.addbar input:focus { border-color: var(--primary); background: var(--bg); }
+.addbar select {
+  height: 36px; padding: 0 8px; font-size: 13px;
+  border: 1px solid var(--border); border-radius: 6px;
+  outline: none; background: var(--bg);
+}
+.addbar button {
+  height: 36px; padding: 0 16px; font-size: 14px; font-weight: 600;
+  border: none; border-radius: 6px;
+  background: var(--primary); color: #fff; cursor: pointer;
+}
+.addbar button:hover { background: var(--primary-hover); }
+
+/* task list */
+.list { flex: 1; overflow-y: auto; padding: 4px 0; }
+.task {
+  display: flex; gap: 0; align-items: flex-start;
+  padding: 10px 16px; border-bottom: 1px solid var(--divider);
+  cursor: pointer; border-left: 3px solid transparent;
+}
+.task:hover { background: var(--sel); }
+.task.done { opacity: .55; }
+.task.done .ttl { text-decoration: line-through; color: var(--text3); }
+.task.p1 { border-left-color: var(--p1); }
+.task.p2 { border-left-color: var(--p2); }
+.task.p3 { border-left-color: var(--p3); }
+
+.chk {
+  width: 18px; height: 18px; min-width: 18px;
+  border: 2px solid #b8b8b8; border-radius: 50%;
+  margin: 2px 12px 0 9px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 10px; color: #fff;
+}
+.chk:hover { border-color: var(--primary); }
+.chk.on { background: var(--primary); border-color: var(--primary); }
+
+.body { flex: 1; min-width: 0; }
+.ttl { font-size: 14px; font-weight: 500; line-height: 1.4; }
+.desc { font-size: 13px; color: var(--text2); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 12px; padding: 1px 6px; border-radius: 4px; line-height: 1.4;
+}
+.chip.overdue { color: var(--overdue); background: #ffebe9; font-weight: 600; }
+.chip.today { color: var(--today); background: #e8f5e9; }
+.chip.tomorrow { color: var(--tomorrow); background: #fff3e0; }
+.chip.future { color: #692ec2; background: #f3e5f5; }
+.chip.p1 { color: var(--p1); background: var(--p1bg); font-weight: 600; }
+.chip.p2 { color: var(--p2); background: var(--p2bg); font-weight: 600; }
+.chip.p3 { color: var(--p3); background: var(--p3bg); font-weight: 600; }
+.chip.p4 { color: var(--p4); background: var(--p4bg); }
+.chip.lb { background: rgba(150,195,235,.25); color: #3a6a9e; }
+
+.del {
+  width: 28px; height: 28px; border: none; background: transparent;
+  border-radius: 6px; cursor: pointer; font-size: 16px;
+  color: #ccc; flex-shrink: 0; display: none;
+}
+.task:hover .del { display: flex; align-items: center; justify-content: center; }
+.del:hover { background: #fbe9e7; color: var(--primary); }
+
+.empty { text-align: center; padding: 80px 20px; color: var(--text3); }
+.empty .eicon { font-size: 48px; margin-bottom: 8px; }
+
+/* modal */
+.mask {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,.4); z-index: 999;
+  align-items: center; justify-content: center;
+}
+.mask.on { display: flex; }
+.mdl {
+  background: var(--bg); border-radius: 12px; padding: 24px;
+  width: 460px; max-width: 92vw; max-height: 80vh; overflow-y: auto;
+  box-shadow: 0 8px 32px rgba(0,0,0,.15);
+}
+.mdl h2 { font-size: 18px; margin-bottom: 16px; font-weight: 700; }
+.mdl label {
+  display: block; font-size: 12px; font-weight: 600; text-transform: uppercase;
+  color: var(--text2); letter-spacing: .5px; margin-bottom: 4px;
+}
+.mdl input, .mdl textarea, .mdl select {
+  width: 100%; padding: 8px 12px; font-size: 14px;
+  border: 1px solid var(--border); border-radius: 6px;
+  outline: none; margin-bottom: 12px;
+}
+.mdl input:focus, .mdl textarea:focus { border-color: var(--primary); }
+.mdl textarea { min-height: 60px; resize: vertical; }
+.mdl-acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+
+.btn {
+  padding: 7px 16px; border-radius: 6px; border: 1px solid var(--border);
+  cursor: pointer; font-size: 14px;
+}
+.btn-pri { background: var(--primary); color: #fff; border-color: var(--primary); }
+.btn-pri:hover { background: var(--primary-hover); }
+.btn-sec { background: transparent; color: var(--text); }
+.btn-sec:hover { background: var(--sel); }
+
+.tk-inp { font-family: 'SF Mono', Menlo, monospace; font-size: 13px !important; }
+.tk-rs {
+  padding: 8px 12px; border-radius: 6px; font-size: 13px; margin-bottom: 12px;
+}
+.tk-rs.ok { background: #e8f5e9; color: #2e7d32; }
+.tk-rs.fail { background: #ffebee; color: #c62828; }
+
+/* toast */
+.toast {
+  position: fixed; bottom: 24px; left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  padding: 10px 20px; border-radius: 8px;
+  color: #fff; font-size: 14px; font-weight: 500;
+  z-index: 9999; opacity: 0; transition: all .25s;
+  pointer-events: none;
+}
+.toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.ok { background: var(--today); }
+.toast.er { background: var(--primary); }
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sidebar-header">
+    <div class="logo">T</div>
+    <span>Todoist</span>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-label">视图</div>
+    <div class="nav-item" data-view="today" onclick="switchView('today')">
+      <span class="nav-icon">📅</span>
+      <span class="nav-txt">今天</span>
+      <span class="nav-cnt" id="c-today"></span>
+    </div>
+    <div class="nav-item active" data-view="inbox" onclick="switchView('inbox')">
+      <span class="nav-icon">📥</span>
+      <span class="nav-txt">收件箱</span>
+      <span class="nav-cnt" id="c-inbox"></span>
+    </div>
+    <div class="nav-item" data-view="upcoming" onclick="switchView('upcoming')">
+      <span class="nav-icon">📆</span>
+      <span class="nav-txt">未来</span>
+      <span class="nav-cnt" id="c-upcoming"></span>
+    </div>
+  </div>
+
+  <div style="height:1px;background:var(--divider);margin:0 16px"></div>
+
+  <div class="nav-group">
+    <div class="nav-label">项目</div>
+    <div id="proj-list"></div>
+  </div>
+
+  <div class="sidebar-foot">
+    <div class="sbf-lb">API 令牌</div>
+    <div class="sbf-st">
+      <span class="sbf-dot" id="tk-dot"></span>
+      <span id="tk-st">未设置</span>
+    </div>
+    <button class="sbf-btn" onclick="openToken()">管理令牌</button>
+  </div>
+</div>
+
+<div class="content">
+  <div class="toolbar">
+    <h1 id="vt">收件箱</h1>
+    <div class="st" id="vst"></div>
+  </div>
+
+  <div class="addbar">
+    <input type="text" id="inp" placeholder="添加任务...">
+    <select id="pri">
+      <option value="4">p4</option>
+      <option value="3">p3</option>
+      <option value="2">p2</option>
+      <option value="1">p1</option>
+    </select>
+    <button id="btn-add">添加</button>
+  </div>
+
+  <div class="list" id="list"></div>
+</div>
+
+<!-- token modal -->
+<div class="mask" id="m-tk">
+  <div class="mdl">
+    <h2>API 令牌管理</h2>
+    <p style="font-size:13px;color:var(--text3);margin-bottom:12px;">
+      在 <a href="https://todoist.com/prefs/integrations" target="_blank" style="color:var(--primary);text-decoration:none;">Todoist 设置 → 集成</a> 获取
+    </p>
+    <label>令牌</label>
+    <input class="tk-inp" id="tk-inp" type="text" placeholder="粘贴你的 API 令牌">
+    <div id="tk-rs"></div>
+    <div class="mdl-acts">
+      <button class="btn btn-sec" id="btn-tk-test">测试</button>
+      <button class="btn btn-sec" onclick="clearToken()">清除</button>
+      <button class="btn btn-pri" onclick="saveToken()">保存</button>
+      <button class="btn btn-sec" onclick="closeMask('m-tk')">关闭</button>
+    </div>
+    <hr style="margin:16px 0;border:none;border-top:1px solid var(--border)">
+    <div style="font-size:12px;color:var(--text3)" id="tk-his"></div>
+  </div>
+</div>
+
+<!-- edit modal -->
+<div class="mask" id="m-ed">
+  <div class="mdl">
+    <h2>编辑任务</h2>
+    <label>内容</label>
+    <input id="ed-c" type="text">
+    <label>描述</label>
+    <textarea id="ed-d"></textarea>
+    <label>优先级</label>
+    <select id="ed-p">
+      <option value="4">p4</option>
+      <option value="3">p3</option>
+      <option value="2">p2</option>
+      <option value="1">p1</option>
+    </select>
+    <div class="mdl-acts">
+      <button class="btn btn-sec" onclick="closeMask('m-ed')">取消</button>
+      <button class="btn btn-pri" onclick="saveEdit()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  const API = '';
+  let tasks = [];
+  let projs = [];
+  let view = 'inbox';
+  let eid = null;
+
+  function $(s, p) { return (p||document).querySelector(s); }
+
+  function esc(s) {
+    var d = document.createElement('div');
+    d.textContent = s || '';
+    return d.innerHTML;
+  }
+
+  async function ajax(path, opts) {
+    var o = {
+      headers: { 'Content-Type': 'application/json' },
+      ...(opts || {})
+    };
+    var res = await fetch(API + path, o);
+    if (!res.ok) {
+      var t = await res.text();
+      throw new Error(t || res.statusText);
+    }
+    return res.json();
+  }
+
+  function msg(s, t) {
+    var el = $('.toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'toast';
+      document.body.appendChild(el);
+    }
+    el.textContent = s;
+    el.className = 'toast on ' + (t || 'ok');
+    clearTimeout(el._t);
+    el._t = setTimeout(function() { el.className = 'toast'; }, 2200);
+  }
+
+  function closeMask(id) {
+    document.getElementById(id).classList.remove('on');
+  }
+
+  /* ---- navigation ---- */
+  function switchView(v) {
+    view = v;
+    document.querySelectorAll('.nav-item[data-view]').forEach(function(el) {
+      el.classList.toggle('active', el.dataset.view === v);
+    });
+    loadTasks();
+  }
+  window.switchView = switchView;
+
+  /* ---- projects ---- */
+  async function loadProjs() {
+    projs = await ajax('/api/projects');
+    var el = $('#proj-list');
+    var h = '';
+    projs.forEach(function(p) {
+      h += '<div class="nav-item" onclick="switchProj(\'' + p.id + '\')" data-pid="' + p.id + '">' +
+        '<span class="nav-dot" style="background:' + p.color + '"></span>' +
+        '<span class="nav-txt">' + esc(p.name) + '</span>' +
+        '<span class="nav-cnt" id="pc-' + p.id + '"></span></div>';
+    });
+    el.innerHTML = h;
+  }
+
+  function switchProj(id) {
+    view = 'p_' + id;
+    document.querySelectorAll('.nav-item[data-view], .nav-item[data-pid]').forEach(function(el) {
+      el.classList.toggle('active', el.dataset.pid === id);
+    });
+    loadTasks();
+  }
+  window.switchProj = switchProj;
+
+  /* ---- tasks ---- */
+  async function loadTasks() {
+    var url = '/api/tasks';
+    var title = '收件箱';
+    var pid = null;
+
+    if (view === 'today') {
+      title = '今天';
+    } else if (view === 'inbox') {
+      title = '收件箱';
+      pid = 'inbox';
+      url = '/api/tasks?project_id=inbox';
+    } else if (view === 'upcoming') {
+      title = '未来';
+    } else if (view.indexOf('p_') === 0) {
+      pid = view.slice(2);
+      var p = null;
+      for (var i = 0; i < projs.length; i++) {
+        if (projs[i].id === pid) { p = projs[i]; break; }
+      }
+      title = p ? p.name : '项目';
+      url = '/api/tasks?project_id=' + pid;
+    }
+
+    $('#vt').textContent = title;
+    tasks = await ajax(url);
+    renderTasks();
+    updateCounts();
+    updateStats();
+  }
+  window.loadTasks = loadTasks;
+
+  function renderTasks() {
+    var el = $('#list');
+    var items = tasks;
+
+    if (view === 'today') {
+      var today = new Date();
+      var ds = today.getFullYear() + '-' + String(today.getMonth()+1).padStart(2,'0') + '-' + String(today.getDate()).padStart(2,'0');
+      items = [];
+      for (var i = 0; i < tasks.length; i++) {
+        if (tasks[i].due_date === ds) items.push(tasks[i]);
+      }
+    } else if (view === 'upcoming') {
+      items = [];
+      for (var i = 0; i < tasks.length; i++) {
+        if (tasks[i].due_date) items.push(tasks[i]);
+      }
+    }
+
+    if (!items || items.length === 0) {
+      el.innerHTML = '<div class="empty"><div class="eicon">📋</div><div>暂无任务</div></div>';
+      return;
+    }
+
+    var h = '';
+    for (var i = 0; i < items.length; i++) {
+      var t = items[i];
+      var p = t.priority || 4;
+      var labels = [];
+      try { labels = JSON.parse(t.labels || '[]'); } catch(e) {}
+      var cls = 'task p' + p;
+      if (t.completed) cls += ' done';
+      var chkCls = 'chk';
+      if (t.completed) chkCls += ' on';
+
+      h += '<div class="' + cls + '" onclick="openEdit(' + t.id + ')">' +
+        '<div class="' + chkCls + '" data-id="' + t.id + '" data-v="' + (t.completed?0:1) + '">' +
+        (t.completed ? '✓' : '') + '</div>' +
+        '<div class="body"><div class="ttl">' + esc(t.content) + '</div>';
+
+      if (t.description) {
+        h += '<div class="desc">' + esc(t.description) + '</div>';
+      }
+
+      h += '<div class="meta">';
+
+      // date chip
+      if (t.due_date) {
+        var dc = dateChip(t.due_date);
+        h += '<span class="chip ' + dc.cls + '">📅 ' + dc.txt + '</span>';
+      }
+
+      // priority chip
+      h += '<span class="chip p' + p + '">p' + p + '</span>';
+
+      // labels
+      for (var j = 0; j < labels.length; j++) {
+        h += '<span class="chip lb">' + esc(labels[j]) + '</span>';
+      }
+
+      // project chip (only if not in project view)
+      if (view.indexOf('p_') !== 0) {
+        var proj = null;
+        for (var j = 0; j < projs.length; j++) {
+          if (projs[j].id === t.project_id) { proj = projs[j]; break; }
+        }
+        if (proj) {
+          h += '<span class="chip" style="color:' + proj.color + '">' +
+            '<span class="nav-dot" style="background:' + proj.color + ';width:8px;height:8px;display:inline-block"></span>' +
+            esc(proj.name) + '</span>';
+        }
+      }
+
+      h += '</div></div>' +
+        '<button class="del" onclick="delTask(event, ' + t.id + ')">✕</button></div>';
+    }
+    el.innerHTML = h;
+
+    // bind checkbox clicks
+    el.querySelectorAll('.chk[data-id]').forEach(function(cb) {
+      cb.addEventListener('click', function(e) {
+        e.stopPropagation();
+        var id = parseInt(this.dataset.id);
+        var v = parseInt(this.dataset.v);
+        toggleTask(id, v);
+      });
+    });
+  }
+
+  function dateChip(d) {
+    var today = new Date();
+    today.setHours(0,0,0,0);
+    var due = new Date(d + 'T00:00:00');
+    var diff = Math.floor((due - today) / 86400000);
+    if (diff < 0) return { cls: 'overdue', txt: '逾期' };
+    if (diff === 0) return { cls: 'today', txt: '今天' };
+    if (diff === 1) return { cls: 'tomorrow', txt: '明天' };
+    var m = due.getMonth() + 1;
+    var dd = due.getDate();
+    return { cls: 'future', txt: m + '/' + dd };
+  }
+
+  /* ---- task actions ---- */
+  function addTaskFn() {
+    var inp = $('#inp');
+    var content = inp.value.trim();
+    if (!content) { msg('请输入任务内容', 'er'); return; }
+    var priority = parseInt($('#pri').value);
+    var project_id = 'inbox';
+    if (view.indexOf('p_') === 0) project_id = view.slice(2);
+
+    ajax('/api/tasks', {
+      method: 'POST',
+      body: JSON.stringify({ content: content, priority: priority, project_id: project_id, labels: [] })
+    }).then(function() {
+      inp.value = '';
+      msg('任务已添加');
+      loadTasks();
+    }).catch(function(e) {
+      msg('添加失败: ' + e.message, 'er');
+    });
+  }
+
+  function toggleTask(id, val) {
+    ajax('/api/tasks/' + id, {
+      method: 'PUT',
+      body: JSON.stringify({ completed: val })
+    }).then(function() {
+      msg(val ? '已完成' : '已恢复');
+      loadTasks();
+    }).catch(function(e) {
+      msg('操作失败: ' + e.message, 'er');
+    });
+  }
+  window.toggleTask = toggleTask;
+
+  function delTask(ev, id) {
+    ev.stopPropagation();
+    if (!confirm('删除此任务?')) return;
+    ajax('/api/tasks/' + id, { method: 'DELETE' })
+      .then(function() { msg('已删除'); loadTasks(); })
+      .catch(function(e) { msg('删除失败: ' + e.message, 'er'); });
+  }
+  window.delTask = delTask;
+
+  function openEdit(id) {
+    eid = id;
+    var t = null;
+    for (var i = 0; i < tasks.length; i++) {
+      if (tasks[i].id === id) { t = tasks[i]; break; }
+    }
+    if (!t) return;
+    $('#ed-c').value = t.content;
+    $('#ed-d').value = t.description || '';
+    $('#ed-p').value = t.priority;
+    document.getElementById('m-ed').classList.add('on');
+  }
+  window.openEdit = openEdit;
+
+  function saveEdit() {
+    if (!eid) return;
+    var data = {
+      content: $('#ed-c').value,
+      description: $('#ed-d').value,
+      priority: parseInt($('#ed-p').value)
+    };
+    ajax('/api/tasks/' + eid, { method: 'PUT', body: JSON.stringify(data) })
+      .then(function() {
+        msg('已更新');
+        closeMask('m-ed');
+        loadTasks();
+      }).catch(function(e) { msg('更新失败: ' + e.message, 'er'); });
+  }
+  window.saveEdit = saveEdit;
+
+  /* ---- counts & stats ---- */
+  async function updateCounts() {
+    var all;
+    try { all = await ajax('/api/tasks'); } catch(e) { return; }
+    projs.forEach(function(p) {
+      var el = document.getElementById('pc-' + p.id);
+      if (el) {
+        var n = 0;
+        for (var i = 0; i < all.length; i++) {
+          if (all[i].project_id === p.id && !all[i].completed) n++;
+        }
+        el.textContent = n || '';
+      }
+    });
+    var inboxN = 0, todayN = 0, upcomingN = 0;
+    var ds = new Date();
+    var dstr = ds.getFullYear() + '-' + String(ds.getMonth()+1).padStart(2,'0') + '-' + String(ds.getDate()).padStart(2,'0');
+    for (var i = 0; i < all.length; i++) {
+      if (!all[i].completed) {
+        if (all[i].project_id === 'inbox') inboxN++;
+        if (all[i].due_date === dstr) todayN++;
+        if (all[i].due_date) upcomingN++;
+      }
+    }
+    var ci = $('#c-inbox'); if (ci) ci.textContent = inboxN || '';
+    var ct = $('#c-today'); if (ct) ct.textContent = todayN || '';
+    var cu = $('#c-upcoming'); if (cu) cu.textContent = upcomingN || '';
+  }
+
+  async function updateStats() {
+    try {
+      var s = await ajax('/api/stats');
+      $('#vst').textContent = s.active + ' 待办 · ' + s.completed + ' 已完成';
+    } catch(e) {}
+  }
+
+  /* ---- token ---- */
+  async function loadToken() {
+    try {
+      var d = await ajax('/api/token');
+      var dot = $('#tk-dot');
+      var st = $('#tk-st');
+      if (d.has_token) {
+        dot.className = 'sbf-dot on';
+        st.textContent = d.token.slice(0, 16) + '...';
+      } else {
+        dot.className = 'sbf-dot off';
+        st.textContent = '未设置';
+      }
+      $('#tk-inp').value = d.token || '';
+    } catch(e) {}
+  }
+
+  function openToken() {
+    document.getElementById('m-tk').classList.add('on');
+  }
+  window.openToken = openToken;
+
+  function saveToken() {
+    var token = $('#tk-inp').value.trim();
+    if (!token) { msg('请输入令牌', 'er'); return; }
+    ajax('/api/token', {
+      method: 'POST',
+      body: JSON.stringify({ token: token })
+    }).then(function() {
+      msg('令牌已保存');
+      closeMask('m-tk');
+      loadToken();
+    }).catch(function(e) { msg('保存失败: ' + e.message, 'er'); });
+  }
+  window.saveToken = saveToken;
+
+  (function() {
+    var btn = $('#btn-tk-test');
+    btn.addEventListener('click', function() {
+      var token = $('#tk-inp').value.trim();
+      if (!token) { msg('请输入令牌', 'er'); return; }
+      btn.textContent = '⏳';
+      btn.disabled = true;
+      ajax('/api/token/test', {
+        method: 'POST',
+        body: JSON.stringify({ token: token })
+      }).then(function(r) {
+        var div = $('#tk-rs');
+        if (r.ok) {
+          div.className = 'tk-rs ok';
+          div.textContent = '✓ 有效令牌 · ' + r.user;
+        } else {
+          div.className = 'tk-rs fail';
+          div.textContent = '✗ ' + r.message;
+        }
+      }).catch(function(e) {
+        var div = $('#tk-rs');
+        div.className = 'tk-rs fail';
+        div.textContent = '✗ ' + e.message;
+      }).finally(function() {
+        btn.textContent = '测试';
+        btn.disabled = false;
+      });
+    });
+  })();
+
+  function clearToken() {
+    if (!confirm('清除 API 令牌?')) return;
+    ajax('/api/token', { method: 'DELETE' })
+      .then(function() {
+        $('#tk-inp').value = '';
+        $('#tk-rs').innerHTML = '';
+        msg('令牌已清除');
+        loadToken();
+      }).catch(function(e) { msg('清除失败: ' + e.message, 'er'); });
+  }
+  window.clearToken = clearToken;
+
+  /* ---- bind add button ---- */
+  (function() {
+    var btn = document.getElementById('btn-add');
+    btn.addEventListener('click', addTaskFn);
+
+    var inp = document.getElementById('inp');
+    inp.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') addTaskFn();
+    });
+  })();
+
+  /* ---- close masks ---- */
+  document.querySelectorAll('.mask').forEach(function(el) {
+    el.addEventListener('click', function(e) {
+      if (e.target === e.currentTarget) this.classList.remove('on');
+    });
+  });
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.mask.on').forEach(function(el) { el.classList.remove('on'); });
+    }
+  });
+
+  /* ---- init ---- */
+  loadProjs().then(function() {
+    return loadTasks();
+  }).then(function() {
+    return loadToken();
+  });
+
+})();
+</script>
+</body>
+</html>
